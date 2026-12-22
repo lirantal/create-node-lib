@@ -1,0 +1,19 @@
+documentation:
+  - changed-files:
+      - any-glob-to-any-file: ["docs/*", "**/*.md", "guides/*"]
+
+build:
+  - changed-files:
+      - any-glob-to-any-file: ".github/workflows/*"
+
+typescript:
+  - changed-files:
+      - any-glob-to-any-file: "**/*.d.ts"
+
+cli:
+  - changed-files:
+      - any-glob-to-any-file: ["bin/**/*", "cli/**/*", "src/bin/**/*", "src/cli.ts"]
+
+test:
+  - changed-files:
+      - any-glob-to-any-file: ["test/**/*", "__tests__/**/*"]
