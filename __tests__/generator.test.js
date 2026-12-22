@@ -32,6 +32,9 @@ describe('all the template files are accountable for', () => {
 
     expect(stream.fileList).toContain('.gitignore')
     expect(stream.fileList).toContain('pnpm-workspace.yaml')
+    expect(stream.fileList).not.toContain('.npmrc')
+    expect(stream.fileList).not.toContain('npmrc')
+    expect(stream.fileList).not.toContain('.github/scripts/setup-npm.sh')
     expect(stream.fileList).toContain('.prettierignore')
     expect(stream.fileList).toContain('.prettierrc.json')
     expect(stream.fileList).toContain('.github/workflows/ci.yml')
