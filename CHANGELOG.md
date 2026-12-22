@@ -1,3 +1,11 @@
+## [2.19.32](https://github.com/lirantal/create-node-lib/compare/v2.19.31...v2.19.32) (2026-12-22)
+
+
+### Bug Fixes
+
+* address review findings for lirantal/create-node-lib[#67](https://github.com/lirantal/create-node-lib/issues/67) ([52e2a6d](https://github.com/lirantal/create-node-lib/commit/52e2a6d88cedf1e4aae2e56b33ab84c8ac8ccf15))
+* **generator:** omit npm configuration from pnpm projects ([1b8d746](https://github.com/lirantal/create-node-lib/commit/1b8d746cb80dcc1a29077e8155ea534ed68b2742))
+
 ## [2.19.31](https://github.com/lirantal/create-node-lib/compare/v2.19.30...v2.19.31) (2026-11-05)
 
 
