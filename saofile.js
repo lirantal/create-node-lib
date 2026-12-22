@@ -93,11 +93,18 @@ module.exports = {
   },
   actions() {
     const npmClient = this.answers.npmClient
+    const patterns = { gitignore: '.gitignore' }
+    if (npmClient === 'npm') patterns.npmrc = '.npmrc'
     return [
       {
         type: 'add',
         templateDir: 'template',
-        files: '**'
+        files: '**',
+        filters: {
+          npmrc: npmClient === 'npm',
+          '.github/scripts/setup-npm.sh': npmClient === 'npm',
+          'pnpm-workspace.yaml': npmClient === 'pnpm'
+        }
       },
       {
         type: 'modify',
@@ -113,24 +120,7 @@ module.exports = {
           return data
         }
       },
-      {
-        type: 'move',
-        patterns: {
-          gitignore: '.gitignore',
-          npmrc: '.npmrc'
-        }
-      },
-      ...(npmClient === 'pnpm'
-        ? [{ type: 'remove', files: '.github/scripts/setup-npm.sh' }]
-        : []),
-      ...(npmClient !== 'pnpm'
-        ? [
-            {
-              type: 'remove',
-              files: 'pnpm-workspace.yaml'
-            }
-          ]
-        : [])
+      { type: 'move', patterns }
     ]
   },
   async completed() {
