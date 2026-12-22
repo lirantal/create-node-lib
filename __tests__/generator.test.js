@@ -31,7 +31,10 @@ describe('all the template files are accountable for', () => {
     )
 
     expect(stream.fileList).toContain('.gitignore')
-    expect(stream.fileList).toContain('.npmrc')
+    expect(stream.fileList).toContain('pnpm-workspace.yaml')
+    expect(stream.fileList).not.toContain('.npmrc')
+    expect(stream.fileList).not.toContain('npmrc')
+    expect(stream.fileList).not.toContain('.github/scripts/setup-npm.sh')
     expect(stream.fileList).toContain('.prettierignore')
     expect(stream.fileList).toContain('.prettierrc.json')
     expect(stream.fileList).toContain('.github/workflows/ci.yml')
@@ -146,7 +149,7 @@ describe('all the template files are accountable for', () => {
   })
   /* eslint-enable security/detect-non-literal-fs-filename */
 
-  test('Generator includes pnpm-workspace.yaml when pnpm is selected', async () => {
+  test('Generator includes only pnpm configuration when pnpm is selected', async () => {
     const stream = await sao.mock(
       { generator: template },
       {
@@ -155,6 +158,9 @@ describe('all the template files are accountable for', () => {
     )
 
     expect(stream.fileList).toContain('pnpm-workspace.yaml')
+    expect(stream.fileList).not.toContain('.npmrc')
+    expect(stream.fileList).not.toContain('npmrc')
+    expect(stream.fileList).not.toContain('.github/scripts/setup-npm.sh')
   })
 
   test('Generator excludes pnpm-workspace.yaml when npm is selected', async () => {
@@ -200,10 +206,10 @@ describe('all the template files are accountable for', () => {
         expect(workflow).not.toMatch(/version: (latest|12\\.)/)
       }
     }
-    expect(await stream.readFile('.npmrc')).toContain('min-release-age=30')
     if (npmClient === 'pnpm') {
       expect(await stream.readFile('pnpm-workspace.yaml')).toContain('minimumReleaseAge: 43200')
     } else {
+      expect(await stream.readFile('.npmrc')).toContain('min-release-age=30')
       expect(await stream.readFile('.github/scripts/setup-npm.sh')).toContain('--userconfig')
     }
   })

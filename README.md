@@ -32,6 +32,8 @@ or if you're using pnpm
 pnpm create node-lib my-cool-lib-name
 ```
 
+The package manager you select during setup determines the generated configuration. pnpm projects get `pnpm-workspace.yaml`, and npm projects get `.npmrc`.
+
 <img alt="Israel Rail API and CLI using npx and npm" src="https://github.com/user-attachments/assets/48ce8c3b-e56f-44a5-9d87-911c34eae43b" />
 
 
