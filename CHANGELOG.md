@@ -1,3 +1,14 @@
+## [2.19.33](https://github.com/lirantal/create-node-lib/compare/v2.19.32...v2.19.33) (2026-12-23)
+
+
+### Bug Fixes
+
+* **template:** align Changesets CLI and release action ([14069f0](https://github.com/lirantal/create-node-lib/commit/14069f08fede9a5e8560f426c486a77cefc5bdee))
+* **template:** align Changesets CLI and release action ([1aa2231](https://github.com/lirantal/create-node-lib/commit/1aa2231927e885efdc01f5fb50258ceb56e70db1))
+* **template:** align Changesets CLI and release action ([5d5dad5](https://github.com/lirantal/create-node-lib/commit/5d5dad5f3338546886121e28d7c4270503950a0f))
+* **template:** align Changesets CLI and release action ([98261c6](https://github.com/lirantal/create-node-lib/commit/98261c6de4aab8bbc98b7c81e45f3233d13c7aca))
+* **template:** align Changesets CLI and release action 🤖🤖🤖 ([#65](https://github.com/lirantal/create-node-lib/issues/65)) ([a59a6ce](https://github.com/lirantal/create-node-lib/commit/a59a6ceeedad22e17f56a1bc78db909763c19eca))
+
 ## [2.19.32](https://github.com/lirantal/create-node-lib/compare/v2.19.31...v2.19.32) (2026-12-22)
 
 
