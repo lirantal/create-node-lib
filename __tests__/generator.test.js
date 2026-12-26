@@ -96,9 +96,17 @@ describe('all the template files are accountable for', () => {
     expect(pkg.author.email).toBe(mockUserEmail)
     expect(pkg.homepage).toBe(mockProjectRepository)
     expect(pkg.keywords).toEqual(mockProjectKeywords)
-    expect(pkg.engines.pnpm).toBe('>=10.26.0')
+    expect(pkg.engines.pnpm).toBe('>=11.0.0')
+    expect(pkg.engines.pnpm).not.toBe('>=10.26.0')
     expect(pkg.engines.npm).toBeUndefined()
     expect(pkg.packageManager).toBe('pnpm@12.9.0')
+    expect(pkg.devEngines).toEqual({
+      packageManager: {
+        name: 'pnpm',
+        version: '>=11.0.0',
+        onFail: 'download'
+      }
+    })
     expect(pkg.scripts.lint).toBe('eslint . && pnpm run lint:markdown')
     expect(pkg.scripts['lint:lockfile']).toBeUndefined()
   })
@@ -205,6 +213,7 @@ describe('all the template files are accountable for', () => {
     expect(pkg.engines.npm).toBe('>=11.10.0')
     expect(pkg.engines.pnpm).toBeUndefined()
     expect(pkg.packageManager).toBe('npm@11.21.0')
+    expect(pkg.devEngines).toBeUndefined()
   })
 
   test.each(['npm', 'pnpm'])('Generated %s workflows consume the manifest pin', async npmClient => {
@@ -212,7 +221,17 @@ describe('all the template files are accountable for', () => {
     const pkg = JSON.parse(await stream.readFile('package.json'))
     expect(pkg.packageManager.split('@')[0]).toBe(npmClient)
     expect(pkg.packageManager.split('@')[1]).toMatch(/^[0-9]+\.[0-9]+\.[0-9]+$/)
-    expect(pkg.devEngines).toBeUndefined()
+    if (npmClient === 'pnpm') {
+      expect(pkg.devEngines).toEqual({
+        packageManager: {
+          name: 'pnpm',
+          version: '>=11.0.0',
+          onFail: 'download'
+        }
+      })
+    } else {
+      expect(pkg.devEngines).toBeUndefined()
+    }
     for (const file of ['ci', 'release', 'markdown-lint']) {
       const workflow = await stream.readFile(`.github/workflows/${file}.yml`)
       if (npmClient === 'npm') {
