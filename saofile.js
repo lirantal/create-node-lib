@@ -2,7 +2,7 @@
 const validateNpmPackageName = require('validate-npm-package-name')
 
 const PACKAGE_MANAGER_ENGINES = {
-  pnpm: '>=10.26.0',
+  pnpm: '>=11.0.0',
   npm: '>=11.10.0'
 }
 const PACKAGE_MANAGER_VERSIONS = {
