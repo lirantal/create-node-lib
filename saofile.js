@@ -114,6 +114,15 @@ module.exports = {
           data.scripts.lint = `eslint . && ${npmClient} run lint:markdown`
           data.engines[npmClient] = PACKAGE_MANAGER_ENGINES[npmClient]
           data.packageManager = `${npmClient}@${PACKAGE_MANAGER_VERSIONS[npmClient]}`
+          if (npmClient === 'pnpm') {
+            data.devEngines = {
+              packageManager: {
+                name: 'pnpm',
+                version: PACKAGE_MANAGER_ENGINES.pnpm,
+                onFail: 'download'
+              }
+            }
+          }
           data['lint-staged'] = {
             '**/*.{js,json}': [`${npmClient} run lint:fix`]
           }
