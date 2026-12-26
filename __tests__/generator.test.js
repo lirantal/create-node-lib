@@ -9,22 +9,27 @@ const childProcess = require('child_process') // eslint-disable-line security/de
 const template = path.join(__dirname, '..')
 
 describe('all the template files are accountable for', () => {
-  test.each(['npm', 'pnpm'])('Generated %s release workflow matches Changesets CLI and package scripts', async npmClient => {
-    const stream = await sao.mock({ generator: template }, { npmClient })
-    const pkg = JSON.parse(await stream.readFile('package.json'))
-    const workflow = await stream.readFile('.github/workflows/release.yml')
+  test.each(['npm', 'pnpm'])(
+    'Generated %s release workflow matches Changesets CLI and package scripts',
+    async (npmClient) => {
+      const stream = await sao.mock({ generator: template }, { npmClient })
+      const pkg = JSON.parse(await stream.readFile('package.json'))
+      const workflow = await stream.readFile('.github/workflows/release.yml')
 
-    expect(pkg.devDependencies['@changesets/cli']).toBe('^3.0.3')
-    expect(pkg.devDependencies.prettier).toBe('3.8.3')
-    expect(workflow).toContain('changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2')
-    expect(workflow).toContain(`publish-script: ${npmClient} run release`)
-    expect(workflow).toContain(`version-script: ${npmClient} run version`)
-    expect(workflow).toContain('commit-message: "chore: new release"')
-    expect(workflow).toContain('pr-title: "chore: new release candidate"')
-    expect(workflow).not.toMatch(/^\s+(publish|version|commit|title):/m)
-    expect(pkg.scripts.version).toBe('changeset version')
-    expect(pkg.scripts.release).toBe('changeset publish')
-  })
+      expect(pkg.devDependencies['@changesets/cli']).toBe('^3.0.3')
+      expect(pkg.devDependencies.prettier).toBe('3.8.3')
+      expect(workflow).toContain(
+        'changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2'
+      )
+      expect(workflow).toContain(`publish-script: ${npmClient} run release`)
+      expect(workflow).toContain(`version-script: ${npmClient} run version`)
+      expect(workflow).toContain('commit-message: "chore: new release"')
+      expect(workflow).toContain('pr-title: "chore: new release candidate"')
+      expect(workflow).not.toMatch(/^\s+(publish|version|commit|title):/m)
+      expect(pkg.scripts.version).toBe('changeset version')
+      expect(pkg.scripts.release).toBe('changeset publish')
+    }
+  )
 
   test('generator contains github templates', async () => {
     jest.setTimeout(15000)
@@ -96,9 +101,17 @@ describe('all the template files are accountable for', () => {
     expect(pkg.author.email).toBe(mockUserEmail)
     expect(pkg.homepage).toBe(mockProjectRepository)
     expect(pkg.keywords).toEqual(mockProjectKeywords)
-    expect(pkg.engines.pnpm).toBe('>=10.26.0')
+    expect(pkg.engines.pnpm).toBe('>=11.0.0')
+    expect(pkg.engines.pnpm).not.toBe('>=10.26.0')
     expect(pkg.engines.npm).toBeUndefined()
     expect(pkg.packageManager).toBe('pnpm@12.9.0')
+    expect(pkg.devEngines).toEqual({
+      packageManager: {
+        name: 'pnpm',
+        version: '>=11.0.0',
+        onFail: 'download'
+      }
+    })
     expect(pkg.scripts.lint).toBe('eslint . && pnpm run lint:markdown')
     expect(pkg.scripts['lint:lockfile']).toBeUndefined()
   })
@@ -113,8 +126,12 @@ describe('all the template files are accountable for', () => {
     expect(tsdownConfig).toContain('cjsDefault: true')
     expect(tsdownConfig).toContain('fixedExtension: true')
     expect(tsdownConfig).toContain('export default defineConfig([')
-    expect(tsdownConfig).toMatch(/entry: 'src\/main\.ts'[\s\S]*format: \['cjs', 'esm'\][\s\S]*dts: true[\s\S]*outDir: 'dist\/'[\s\S]*clean: true/)
-    expect(tsdownConfig).toMatch(/entry: 'src\/bin\/cli\.ts'[\s\S]*format: \['esm'\][\s\S]*dts: false[\s\S]*outDir: 'dist\/bin\/'[\s\S]*clean: false/)
+    expect(tsdownConfig).toMatch(
+      /entry: 'src\/main\.ts'[\s\S]*format: \['cjs', 'esm'\][\s\S]*dts: true[\s\S]*outDir: 'dist\/'[\s\S]*clean: true/
+    )
+    expect(tsdownConfig).toMatch(
+      /entry: 'src\/bin\/cli\.ts'[\s\S]*format: \['esm'\][\s\S]*dts: false[\s\S]*outDir: 'dist\/bin\/'[\s\S]*clean: false/
+    )
   })
 
   test('Generator markdownlint config allows repeated non-sibling headings', async () => {
@@ -126,44 +143,51 @@ describe('all the template files are accountable for', () => {
   })
 
   /* eslint-disable security/detect-non-literal-fs-filename -- Fixed fixture paths are confined to a fresh temporary directory. */
-  test.each(['npm', 'pnpm'])('Generated %s Markdown commands ignore dependencies but still lint workspace docs', async npmClient => {
-    const stream = await sao.mock({ generator: template }, { npmClient })
-    const pkg = JSON.parse(await stream.readFile('package.json'))
-    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'create-node-lib-markdown-'))
-    const cli = require.resolve('markdownlint-cli/markdownlint.js')
-    const invalidMarkdown = `${'word '.repeat(220).trim()}\n`
-    const dependencyFiles = [
-      'node_modules/dependency/README.md',
-      'packages/workspace/node_modules/dependency/README.md',
-      'node_modules/.pnpm/dependency/node_modules/dependency/README.md'
-    ]
-    const writeFile = (name, content) => {
-      fs.mkdirSync(path.dirname(path.join(cwd, name)), { recursive: true })
-      fs.writeFileSync(path.join(cwd, name), content)
-    }
-
-    try {
-      writeFile('.github/.markdownlint.yml', await stream.readFile('.github/.markdownlint.yml'))
-      dependencyFiles.forEach(name => writeFile(name, invalidMarkdown))
-      for (const script of ['lint:markdown', 'lint:markdown:fix']) {
-        writeFile('packages/workspace/README.md', '# Workspace\n')
-        const args = pkg.scripts[script].match(/'[^']*'|\S+/g).slice(1)
-          .map(arg => arg.startsWith("'") ? arg.slice(1, -1) : arg)
-        const run = () => spawnSync(process.execPath, [cli, ...args], { cwd, encoding: 'utf8' })
-        const dependenciesOnly = run()
-        expect(dependenciesOnly.stderr).toBe('')
-        expect(dependenciesOnly.status).toBe(0)
-        dependencyFiles.forEach(name => expect(fs.readFileSync(path.join(cwd, name), 'utf8')).toBe(invalidMarkdown))
-
-        writeFile('packages/workspace/README.md', invalidMarkdown)
-        const projectError = run()
-        expect(projectError.status).toBe(1)
-        expect(projectError.stderr).toContain('packages/workspace/README.md')
+  test.each(['npm', 'pnpm'])(
+    'Generated %s Markdown commands ignore dependencies but still lint workspace docs',
+    async (npmClient) => {
+      const stream = await sao.mock({ generator: template }, { npmClient })
+      const pkg = JSON.parse(await stream.readFile('package.json'))
+      const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'create-node-lib-markdown-'))
+      const cli = require.resolve('markdownlint-cli/markdownlint.js')
+      const invalidMarkdown = `${'word '.repeat(220).trim()}\n`
+      const dependencyFiles = [
+        'node_modules/dependency/README.md',
+        'packages/workspace/node_modules/dependency/README.md',
+        'node_modules/.pnpm/dependency/node_modules/dependency/README.md'
+      ]
+      const writeFile = (name, content) => {
+        fs.mkdirSync(path.dirname(path.join(cwd, name)), { recursive: true })
+        fs.writeFileSync(path.join(cwd, name), content)
       }
-    } finally {
-      fs.rmSync(cwd, { recursive: true, force: true })
+
+      try {
+        writeFile('.github/.markdownlint.yml', await stream.readFile('.github/.markdownlint.yml'))
+        dependencyFiles.forEach((name) => writeFile(name, invalidMarkdown))
+        for (const script of ['lint:markdown', 'lint:markdown:fix']) {
+          writeFile('packages/workspace/README.md', '# Workspace\n')
+          const args = pkg.scripts[script]
+            .match(/'[^']*'|\S+/g)
+            .slice(1)
+            .map((arg) => (arg.startsWith("'") ? arg.slice(1, -1) : arg))
+          const run = () => spawnSync(process.execPath, [cli, ...args], { cwd, encoding: 'utf8' })
+          const dependenciesOnly = run()
+          expect(dependenciesOnly.stderr).toBe('')
+          expect(dependenciesOnly.status).toBe(0)
+          dependencyFiles.forEach((name) =>
+            expect(fs.readFileSync(path.join(cwd, name), 'utf8')).toBe(invalidMarkdown)
+          )
+
+          writeFile('packages/workspace/README.md', invalidMarkdown)
+          const projectError = run()
+          expect(projectError.status).toBe(1)
+          expect(projectError.stderr).toContain('packages/workspace/README.md')
+        }
+      } finally {
+        fs.rmSync(cwd, { recursive: true, force: true })
+      }
     }
-  })
+  )
   /* eslint-enable security/detect-non-literal-fs-filename */
 
   test('Generator includes only pnpm configuration when pnpm is selected', async () => {
@@ -205,31 +229,45 @@ describe('all the template files are accountable for', () => {
     expect(pkg.engines.npm).toBe('>=11.10.0')
     expect(pkg.engines.pnpm).toBeUndefined()
     expect(pkg.packageManager).toBe('npm@11.21.0')
+    expect(pkg.devEngines).toBeUndefined()
   })
 
-  test.each(['npm', 'pnpm'])('Generated %s workflows consume the manifest pin', async npmClient => {
-    const stream = await sao.mock({ generator: template }, { npmClient })
-    const pkg = JSON.parse(await stream.readFile('package.json'))
-    expect(pkg.packageManager.split('@')[0]).toBe(npmClient)
-    expect(pkg.packageManager.split('@')[1]).toMatch(/^[0-9]+\.[0-9]+\.[0-9]+$/)
-    expect(pkg.devEngines).toBeUndefined()
-    for (const file of ['ci', 'release', 'markdown-lint']) {
-      const workflow = await stream.readFile(`.github/workflows/${file}.yml`)
-      if (npmClient === 'npm') {
-        expect(workflow).toContain('bash .github/scripts/setup-npm.sh')
+  test.each(['npm', 'pnpm'])(
+    'Generated %s workflows consume the manifest pin',
+    async (npmClient) => {
+      const stream = await sao.mock({ generator: template }, { npmClient })
+      const pkg = JSON.parse(await stream.readFile('package.json'))
+      expect(pkg.packageManager.split('@')[0]).toBe(npmClient)
+      expect(pkg.packageManager.split('@')[1]).toMatch(/^[0-9]+\.[0-9]+\.[0-9]+$/)
+      if (npmClient === 'pnpm') {
+        expect(pkg.devEngines).toEqual({
+          packageManager: {
+            name: 'pnpm',
+            version: '>=11.0.0',
+            onFail: 'download'
+          }
+        })
       } else {
-        expect(workflow).toContain('pnpm/action-setup@')
-        expect(workflow).not.toContain('setup-npm.sh')
-        expect(workflow).not.toMatch(/version: (latest|12\\.)/)
+        expect(pkg.devEngines).toBeUndefined()
+      }
+      for (const file of ['ci', 'release', 'markdown-lint']) {
+        const workflow = await stream.readFile(`.github/workflows/${file}.yml`)
+        if (npmClient === 'npm') {
+          expect(workflow).toContain('bash .github/scripts/setup-npm.sh')
+        } else {
+          expect(workflow).toContain('pnpm/action-setup@')
+          expect(workflow).not.toContain('setup-npm.sh')
+          expect(workflow).not.toMatch(/version: (latest|12\\.)/)
+        }
+      }
+      if (npmClient === 'pnpm') {
+        expect(await stream.readFile('pnpm-workspace.yaml')).toContain('minimumReleaseAge: 43200')
+      } else {
+        expect(await stream.readFile('.npmrc')).toContain('min-release-age=30')
+        expect(await stream.readFile('.github/scripts/setup-npm.sh')).toContain('--userconfig')
       }
     }
-    if (npmClient === 'pnpm') {
-      expect(await stream.readFile('pnpm-workspace.yaml')).toContain('minimumReleaseAge: 43200')
-    } else {
-      expect(await stream.readFile('.npmrc')).toContain('min-release-age=30')
-      expect(await stream.readFile('.github/scripts/setup-npm.sh')).toContain('--userconfig')
-    }
-  })
+  )
 
   test('Generator creates package.json with prepare script for husky', async () => {
     const stream = await sao.mock({ generator: template })
@@ -251,9 +289,13 @@ describe('all the template files are accountable for', () => {
       }
     )
 
-    expect(await pnpmStream.readFile('.husky/commit-msg')).toBe('pnpm exec validate-conventional-commit < "$1"\n')
+    expect(await pnpmStream.readFile('.husky/commit-msg')).toBe(
+      'pnpm exec validate-conventional-commit < "$1"\n'
+    )
     expect(await pnpmStream.readFile('.husky/pre-commit')).toBe('pnpm exec lint-staged\n')
-    expect(await npmStream.readFile('.husky/commit-msg')).toBe('npm exec validate-conventional-commit < "$1"\n')
+    expect(await npmStream.readFile('.husky/commit-msg')).toBe(
+      'npm exec validate-conventional-commit < "$1"\n'
+    )
     expect(await npmStream.readFile('.husky/pre-commit')).toBe('npm exec lint-staged\n')
   })
 
@@ -323,7 +365,7 @@ describe('all the template files are accountable for', () => {
 describe('package-manager setup during generation', () => {
   afterEach(() => jest.restoreAllMocks())
 
-  function context (npmClient) {
+  function context(npmClient) {
     return {
       outDir: '/tmp/create-node-lib-pin-test',
       answers: { npmClient },
@@ -337,18 +379,30 @@ describe('package-manager setup during generation', () => {
     const spawn = jest.spyOn(childProcess, 'spawnSync').mockReturnValue({ status: 0 })
     const ctx = context('npm')
     await require('../saofile').completed.call(ctx)
-    const calls = spawn.mock.calls.filter(call => call[0] === 'npm')
+    const calls = spawn.mock.calls.filter((call) => call[0] === 'npm')
     expect(calls).toHaveLength(2)
     expect(calls[0][1]).toEqual(['exec', '--yes', '--package=npm@11.21.0', '--', 'npm', 'install'])
-    expect(calls[1][1]).toEqual(['exec', '--yes', '--package=npm@11.21.0', '--', 'npm', 'run', 'prepare'])
+    expect(calls[1][1]).toEqual([
+      'exec',
+      '--yes',
+      '--package=npm@11.21.0',
+      '--',
+      'npm',
+      'run',
+      'prepare'
+    ])
     expect(ctx.npmInstall).not.toHaveBeenCalled()
   })
 
   test('npm generation stops if the pinned install fails', async () => {
-    const spawn = jest.spyOn(childProcess, 'spawnSync').mockImplementation(command => ({ status: command === 'npm' ? 1 : 0 }))
+    const spawn = jest
+      .spyOn(childProcess, 'spawnSync')
+      .mockImplementation((command) => ({ status: command === 'npm' ? 1 : 0 }))
     const ctx = context('npm')
-    await expect(require('../saofile').completed.call(ctx)).rejects.toThrow('Pinned npm setup failed')
-    expect(spawn.mock.calls.filter(call => call[0] === 'npm')).toHaveLength(1)
+    await expect(require('../saofile').completed.call(ctx)).rejects.toThrow(
+      'Pinned npm setup failed'
+    )
+    expect(spawn.mock.calls.filter((call) => call[0] === 'npm')).toHaveLength(1)
     expect(ctx.showProjectTips).not.toHaveBeenCalled()
   })
 
@@ -357,6 +411,9 @@ describe('package-manager setup during generation', () => {
     const ctx = context('pnpm')
     await require('../saofile').completed.call(ctx)
     expect(ctx.npmInstall).toHaveBeenNthCalledWith(1, { npmClient: 'pnpm' })
-    expect(ctx.npmInstall).toHaveBeenNthCalledWith(2, { npmClient: 'pnpm', args: ['run', 'prepare'] })
+    expect(ctx.npmInstall).toHaveBeenNthCalledWith(2, {
+      npmClient: 'pnpm',
+      args: ['run', 'prepare']
+    })
   })
 })

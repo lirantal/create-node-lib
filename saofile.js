@@ -2,7 +2,7 @@
 const validateNpmPackageName = require('validate-npm-package-name')
 
 const PACKAGE_MANAGER_ENGINES = {
-  pnpm: '>=10.26.0',
+  pnpm: '>=11.0.0',
   npm: '>=11.10.0'
 }
 const PACKAGE_MANAGER_VERSIONS = {
@@ -39,8 +39,8 @@ module.exports = {
         name: 'projectName',
         message: 'What is the name of the new project',
         default: this.outFolder,
-        filter: val => val.toLowerCase(),
-        validate: projectName => {
+        filter: (val) => val.toLowerCase(),
+        validate: (projectName) => {
           const validation = validateNpmPackageName(projectName)
           return !validation.errors && !validation.warnings
         }
@@ -65,13 +65,8 @@ module.exports = {
       {
         name: 'username',
         message: 'What is your GitHub username',
-        default:
-          this.gitUser.username ||
-          this.gitUser.name
-            .toLowerCase()
-            .split(' ')
-            .join(''),
-        filter: val => val.toLowerCase(),
+        default: this.gitUser.username || this.gitUser.name.toLowerCase().split(' ').join(''),
+        filter: (val) => val.toLowerCase(),
         store: true
       },
       {
@@ -79,7 +74,7 @@ module.exports = {
         message: 'What is your email?',
         default: this.gitUser.email,
         store: true,
-        validate: v => /.+@.+/.test(v)
+        validate: (v) => /.+@.+/.test(v)
       },
       {
         name: 'projectRepository',
@@ -114,6 +109,15 @@ module.exports = {
           data.scripts.lint = `eslint . && ${npmClient} run lint:markdown`
           data.engines[npmClient] = PACKAGE_MANAGER_ENGINES[npmClient]
           data.packageManager = `${npmClient}@${PACKAGE_MANAGER_VERSIONS[npmClient]}`
+          if (npmClient === 'pnpm') {
+            data.devEngines = {
+              packageManager: {
+                name: 'pnpm',
+                version: PACKAGE_MANAGER_ENGINES.pnpm,
+                onFail: 'download'
+              }
+            }
+          }
           data['lint-staged'] = {
             '**/*.{js,json}': [`${npmClient} run lint:fix`]
           }
@@ -135,7 +139,11 @@ module.exports = {
     if (this.answers.npmClient === 'npm') {
       // npm does not switch versions from packageManager, so invoke the pin explicitly.
       for (const args of [['install'], ['run', 'prepare']]) {
-        const result = spawn('npm', ['exec', '--yes', `--package=npm@${PACKAGE_MANAGER_VERSIONS.npm}`, '--', 'npm', ...args], { cwd: this.outDir, stdio: 'inherit' })
+        const result = spawn(
+          'npm',
+          ['exec', '--yes', `--package=npm@${PACKAGE_MANAGER_VERSIONS.npm}`, '--', 'npm', ...args],
+          { cwd: this.outDir, stdio: 'inherit' }
+        )
         if (result.error) throw result.error
         if (result.status !== 0) throw new Error('Pinned npm setup failed')
       }
@@ -145,6 +153,6 @@ module.exports = {
     }
     this.showProjectTips()
 
-    this.logger.tip('You\'re all setup. hack away!')
+    this.logger.tip("You're all setup. hack away!")
   }
 }
