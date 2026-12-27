@@ -1,3 +1,5 @@
+## [2.19.34](https://github.com/lirantal/create-node-lib/compare/v2.19.33...v2.19.34) (2026-12-27)
+
 ## [2.19.33](https://github.com/lirantal/create-node-lib/compare/v2.19.32...v2.19.33) (2026-12-23)
 
 
