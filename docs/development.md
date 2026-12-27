@@ -13,9 +13,11 @@ npm install
 
 ## Common Commands
 
-- `pnpm lint` - runs lint checks.
-- `pnpm test` - runs the test suite.
-- `pnpm format` - formats supported files.
+- `npm run lint` - runs lint checks.
+- `npm run test` - runs the test suite.
+- `npm run format` - formats supported files.
+  On Windows PowerShell, run `npm --script-shell="C:\Program Files\Git\bin\bash.exe" run format`.
+  Adjust the Bash path if Git is installed elsewhere.
 
 ## Repository Notes
 
